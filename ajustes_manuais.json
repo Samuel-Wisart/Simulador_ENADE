@@ -1,0 +1,7 @@
+{
+  "_comentario": "Correções manuais de recorte. Chave = id da questão. 'pagina' começa em 1; 'bbox' = [x0, y0, x1, y1] em pontos do PDF (veja o relatorio_recorte.txt ou gere uma grade com --grade). Sem 'bbox' = página inteira (sem cabeçalho/rodapé). Use uma lista para vários pedaços.",
+  "SI-2021-33": [
+    { "pagina": 36, "bbox": [24, 71, 546, 738] },
+    { "pagina": 37 }
+  ]
+}

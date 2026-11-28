@@ -1,0 +1,5 @@
+# Mantém as quebras de linha certas em cada sistema
+* text=auto
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.png binary

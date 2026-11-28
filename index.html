@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador ENADE — CC e SI</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // aplica o tema salvo antes de desenhar a página (evita "piscar" claro)
+    try { var t = localStorage.getItem("enade.tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- ===================== Barra superior ===================== -->
+  <header class="barra">
+    <div class="marca">
+      <span class="logo">E</span>
+      <div>
+        <strong>Simulador ENADE</strong>
+        <small>Ciência da Computação · Sistemas de Informação</small>
+      </div>
+    </div>
+    <div class="barra-acoes">
+      <div class="arquivo" id="status-arquivo" title="Arquivo de progresso">
+        <span class="ponto" id="ponto-arquivo"></span>
+        <span id="texto-arquivo">Progresso só no navegador</span>
+      </div>
+      <button class="btn btn-sm" id="btn-reconectar" hidden>Reconectar CSV</button>
+      <div class="menu" id="menu-csv">
+        <button class="btn btn-sm" id="btn-menu-csv" aria-haspopup="true" aria-expanded="false">Arquivo CSV ▾</button>
+        <div class="menu-lista" id="menu-lista" hidden>
+          <button id="btn-abrir-csv">Abrir CSV existente…</button>
+          <button id="btn-criar-csv">Criar novo CSV…</button>
+          <hr>
+          <button id="btn-exportar">Exportar CSV (download)</button>
+          <button id="btn-importar">Importar CSV…</button>
+          <hr>
+          <button id="btn-desconectar">Desconectar arquivo</button>
+        </div>
+      </div>
+      <input type="file" id="input-importar" accept=".csv,text/csv" hidden>
+      <button class="btn btn-sm btn-icone" id="btn-tema" title="Alternar tema claro/escuro" aria-label="Alternar tema">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== Tela de configuração ===================== -->
+    <section id="tela-config" class="tela">
+      <div class="aviso" id="aviso-sem-dados" hidden>
+        Não encontrei <code>dados/questoes.js</code>. Rode <code>python preparar_dados.py</code> na pasta do simulador.
+      </div>
+      <div class="aviso" id="aviso-fsa" hidden></div>
+
+      <div class="continuar" id="bloco-continuar" hidden>
+        <span id="texto-continuar"></span>
+        <button class="btn btn-primario" id="btn-continuar">Continuar simulado</button>
+      </div>
+
+      <div class="config-grade">
+        <div class="coluna">
+          <div class="cartao">
+            <h2>Curso</h2>
+            <div class="segmentado" id="grupo-curso">
+              <label><input type="radio" name="curso" value="CC"><span>Ciência da Computação</span></label>
+              <label><input type="radio" name="curso" value="SI"><span>Sistemas de Informação</span></label>
+            </div>
+            <p class="mini" id="resumo-curso"></p>
+          </div>
+
+          <div class="cartao">
+            <h2>Anos</h2>
+            <label class="check todos"><input type="checkbox" id="anos-todos"> Todos os anos</label>
+            <div class="chips" id="lista-anos"></div>
+          </div>
+
+          <div class="cartao">
+            <h2>Nível</h2>
+            <div class="chips" id="lista-niveis"></div>
+            <h2 class="espaco">Tipo</h2>
+            <div class="chips" id="lista-tipos"></div>
+          </div>
+
+          <div class="cartao">
+            <h2>Opções</h2>
+            <label class="check"><input type="checkbox" id="op-secundario"> Incluir tema secundário <small>(questão entra se o tema for principal <b>ou</b> secundário)</small></label>
+            <label class="check"><input type="checkbox" id="op-esconder-feitas"> Esconder questões já feitas</label>
+            <label class="check"><input type="checkbox" id="op-so-revisar"> Só as marcadas para revisar</label>
+            <label class="check"><input type="checkbox" id="op-aleatoria"> Ordem aleatória <small>(senão, por ano e número)</small></label>
+          </div>
+        </div>
+
+        <div class="coluna">
+          <div class="cartao cartao-temas">
+            <div class="titulo-linha">
+              <h2>Temas <small>(objetos de conhecimento)</small></h2>
+              <label class="check todos"><input type="checkbox" id="temas-todos"> Todos os temas</label>
+            </div>
+            <div class="lista-temas" id="lista-temas"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rodape-config">
+        <div>
+          <strong id="contagem-filtro">0 questões</strong> correspondem aos filtros
+          <span class="mini" id="contagem-detalhe"></span>
+        </div>
+        <button class="btn btn-primario btn-grande" id="btn-iniciar" disabled>Iniciar simulado</button>
+      </div>
+    </section>
+
+    <!-- ===================== Tela do simulado ===================== -->
+    <section id="tela-simulado" class="tela" hidden>
+      <div class="sim-topo">
+        <button class="btn btn-sm" id="btn-voltar-config">← Configuração</button>
+        <div class="progresso">
+          <span id="texto-progresso">Questão 1 de 1</span>
+          <div class="barra-progresso"><div id="barra-progresso"></div></div>
+        </div>
+        <button class="btn btn-sm" id="btn-finalizar">Finalizar</button>
+      </div>
+
+      <div class="meta" id="meta-questao"></div>
+      <div class="ja-feita" id="ja-feita" hidden></div>
+
+      <details class="topico" id="bloco-topico">
+        <summary>Mostrar tópico cobrado <small>(pode dar dica da resposta)</small></summary>
+        <p id="texto-topico"></p>
+      </details>
+
+      <div class="folha" id="folha-questao"></div>
+
+      <div class="acoes-questao">
+        <div class="respostas" id="respostas"></div>
+        <button class="btn btn-revisar" id="btn-revisar" title="Marcar para revisar (R)">☆ Revisar</button>
+      </div>
+
+      <nav class="navegacao">
+        <button class="btn" id="btn-anterior" title="Anterior (←)">← Anterior</button>
+        <button class="btn" id="btn-pular" title="Pular">Pular</button>
+        <button class="btn btn-primario" id="btn-proxima" title="Próxima (→)">Próxima →</button>
+      </nav>
+      <p class="atalhos">Atalhos: ← → navegar · A–E marcar alternativa · F marcar discursiva como feita · R revisar · clique na imagem para ampliar</p>
+    </section>
+
+    <!-- ===================== Tela de resumo ===================== -->
+    <section id="tela-resumo" class="tela" hidden>
+      <div class="cartao resumo">
+        <h2>Resumo do simulado</h2>
+        <div class="numeros" id="resumo-numeros"></div>
+        <div id="resumo-listas"></div>
+        <div class="resumo-acoes">
+          <button class="btn" id="btn-resumo-voltar">Voltar ao simulado</button>
+          <button class="btn" id="btn-refazer-puladas">Refazer as puladas</button>
+          <button class="btn" id="btn-so-revisar">Só as marcadas para revisar</button>
+          <button class="btn btn-primario" id="btn-nova-config">Nova configuração</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Zoom ===================== -->
+  <div class="zoom" id="zoom" hidden>
+    <div class="zoom-barra">
+      <button class="btn btn-sm" id="zoom-menos">−</button>
+      <span id="zoom-pct">100%</span>
+      <button class="btn btn-sm" id="zoom-mais">+</button>
+      <button class="btn btn-sm" id="zoom-ajustar">Ajustar</button>
+      <button class="btn btn-sm" id="zoom-fechar" title="Fechar (Esc)">✕</button>
+    </div>
+    <div class="zoom-area" id="zoom-area"><div class="zoom-papel" id="zoom-papel"></div></div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="dados/questoes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

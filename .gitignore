@@ -1,0 +1,19 @@
+# Progresso pessoal de quem usa o simulador (não versionar)
+progresso_enade*.csv
+*.csv
+
+# Arquivos gerados para conferência
+grade_*.png
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Sistema / editores
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
